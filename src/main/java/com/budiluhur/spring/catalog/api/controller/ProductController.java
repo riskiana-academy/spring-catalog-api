@@ -11,6 +11,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/products")
+@CrossOrigin(origins = "*")
 public class ProductController {
     private final ProductService productService;
 
@@ -31,7 +32,7 @@ public class ProductController {
     }
 
     @PostMapping
-    public ResponseEntity<Product> createProduct(@RequestBody ProductCreateRequest request) {
+    public ResponseEntity<Product> createProduct(@Valid @RequestBody ProductCreateRequest request) {
         Product product = productService.createProduct(request);
         return ResponseEntity.status(201).body(product);
     }

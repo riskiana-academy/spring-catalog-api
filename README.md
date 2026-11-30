@@ -76,11 +76,11 @@ src/main/java/com/budiluhur/spring/catalog/api/
 
 ---
 
-## 📋 ASSIGNMENT: 4 Steps untuk Mahasiswa
+## 📋 Week 10: 4 Steps untuk Mahasiswa
 
 > **👉 Baca file [LAB_GUIDE.md](./LAB_GUIDE.md) untuk instruksi detail!**
 
-Mahasiswa perlu mengimplementasikan 4 step berikut:
+Validasi dan penanganan exception berikut sudah diimplementasikan; gunakan langkah ini untuk mempelajari dan mengujinya:
 
 ### **STEP 1: Tambahkan Validasi Annotations pada ProductCreateRequest.java**
 - File: `src/main/java/com/budiluhur/spring/catalog/api/dto/ProductCreateRequest.java`
@@ -103,6 +103,19 @@ Mahasiswa perlu mengimplementasikan 4 step berikut:
 - Test Input Invalid (empty fields) → Expected 400 Bad Request
 - Test ID tidak ada → Expected 404 Not Found
 - Lihat: **LAB_GUIDE.md → POSTMAN Testing Checklist**
+
+## Week 11: Frontend Katalog
+
+Frontend terpisah tersedia di [frontend/index.html](./frontend/index.html), menggunakan Bootstrap 5 dan `fetch()` untuk menampilkan dan menambahkan produk tanpa memuat ulang halaman.
+
+1. Pastikan MySQL berjalan dan konfigurasi database di `application.properties` sesuai, kemudian jalankan backend seperti pada langkah di atas.
+2. Jalankan direktori `frontend` melalui server HTTP, misalnya dengan ekstensi Live Server di VS Code. Buka URL yang diberikan server (contoh `http://localhost:5500/frontend/`).
+3. Halaman mengambil produk dari `http://localhost:8080/api/products`. Gunakan form untuk menambah produk dan tombol **Refresh Data** untuk memuat ulang daftar.
+4. Uji validasi backend dengan mengirim harga di bawah 1000. Respons 400 menampilkan pesan validasi; input kosong juga dapat diuji langsung melalui API karena form memiliki validasi `required` dari browser.
+
+CORS pada controller produk mengikuti materi dan mengizinkan semua origin untuk lab. Batasi origin untuk deployment sebenarnya. Endpoint produk masih publik dan JWT belum divalidasi untuk melindunginya. Backend menggunakan `save()` untuk ID yang ada sehingga pengiriman ID duplikat dapat memperbarui produk yang sudah ada.
+
+Bootstrap menggunakan CDN sehingga tampilannya memerlukan koneksi internet. Tes controller dan CORS dapat dijalankan dengan `mvn -Dtest=ProductControllerTest,ProductCorsTest test` tanpa koneksi database.
 
 ## 📝 API Endpoints
 
@@ -215,4 +228,3 @@ Setelah menyelesaikan assignment ini, mahasiswa akan memahami:
 ---
 
 **Happy Coding! 🚀**
-
