@@ -14,6 +14,7 @@ const listNotice = document.getElementById('listNotice');
 const connectionStatus = document.getElementById('connectionStatus');
 const connectionText = document.getElementById('connectionText');
 const refreshButton = document.getElementById('refreshButton');
+const logoutButton = document.getElementById('logoutButton');
 
 let products = [];
 let editingId = null;
@@ -30,7 +31,16 @@ function clearNotice(element) {
 }
 
 async function requestApi(url, options = {}) {
-    const response = await fetch(url, options);
+    const headers = new Headers(options.headers || {});
+    const token = localStorage.getItem('jwtToken');
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+
+    const response = await fetch(url, { ...options, headers });
+    if (response.status === 401) {
+        localStorage.removeItem('jwtToken');
+        window.location.replace('login.html');
+        throw new Error('Sesi login tidak valid atau sudah berakhir.');
+    }
     if (response.ok) {
         return response.status === 204 ? null : response.json();
     }
@@ -175,6 +185,10 @@ productForm.addEventListener('submit', async event => {
 
 cancelEditButton.addEventListener('click', resetForm);
 refreshButton.addEventListener('click', loadProducts);
+logoutButton.addEventListener('click', () => {
+    localStorage.removeItem('jwtToken');
+    window.location.replace('login.html');
+});
 
 tableBody.addEventListener('click', async event => {
     const button = event.target.closest('button[data-action]');
@@ -204,4 +218,8 @@ tableBody.addEventListener('click', async event => {
     }
 });
 
-loadProducts();
+if (localStorage.getItem('jwtToken')) {
+    loadProducts();
+} else {
+    window.location.replace('login.html');
+}
