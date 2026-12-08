@@ -587,6 +587,63 @@ Jika ID `PRD01` sudah digunakan, pilih ID lain. Setelah pengujian, kirim ulang G
 
 > Catatan: Postman berguna untuk memeriksa endpoint, header Authorization, body, dan status HTTP. Postman tidak menerapkan kebijakan CORS browser. Untuk menguji CORS, buka frontend lewat Live Server dan periksa tab **Network** pada DevTools browser.
 
+## Tugas Pengumpulan
+
+Selesaikan implementasi pada repository GitHub milik masing-masing mahasiswa. Jangan push hasil praktik ke repository utama dosen.
+
+### Push hasil lab
+
+1. Fork repository starter ke akun GitHub pribadi, lalu clone repository hasil fork. Pastikan remote `origin` mengarah ke repository milik Anda:
+
+```powershell
+git remote -v
+```
+
+2. Dari branch `main` yang berisi starter Week 12, buat branch praktik:
+
+```powershell
+git switch -c week12-jwt
+```
+
+Jika branch tersebut sudah ada, gunakan nama branch lain, misalnya `week12-jwt-final`.
+
+3. Setelah implementasi selesai, periksa perubahan dan pastikan tidak ada file secret atau token yang ikut:
+
+```powershell
+git status --short
+```
+
+Jangan commit `JWT_SECRET`, file `.env`, JWT, atau credential pribadi. Pada latihan ini secret disimpan sebagai environment variable, bukan di repository.
+
+4. Buat folder `submission/week12/` di repository. Simpan bukti dengan nama berikut:
+
+```text
+submission/week12/
+    01-postman-no-token.png
+    02-postman-login-success.png
+    03-postman-bearer-success.png
+    04-browser-catalog.png
+    refleksi.md
+```
+
+Screenshot pertama menunjukkan `GET /api/products` tanpa Authorization dan response `401 Unauthorized`. Screenshot kedua menunjukkan login dengan response `200 OK`. Screenshot ketiga menunjukkan GET produk dengan Bearer token dan response `200 OK`. Screenshot keempat menunjukkan browser setelah login dengan halaman katalog tampil.
+
+Di `refleksi.md`, jawab singkat: bagian kode mana yang memvalidasi JWT? Apa respons API produk ketika request dikirim tanpa token?
+
+5. Stage file aplikasi dan bukti yang sudah disamarkan, commit, lalu push ke fork pribadi:
+
+```powershell
+git add frontend pom.xml src/main/java src/main/resources/application.properties submission/week12
+git commit -m "Complete Week 12 JWT authentication lab"
+git push -u origin week12-jwt
+```
+
+### Bukti yang dikumpulkan
+
+Kirim link repository GitHub pribadi dan nama branch praktik (`week12-jwt`) melalui LMS. Pastikan dosen dapat membuka repository tersebut. Screenshot dan jawaban refleksi harus sudah ada di folder `submission/week12/` pada branch yang di-push.
+
+Ambil screenshot terpisah untuk tiap response Postman agar status dan request mudah dibaca. Samarkan nilai JWT pada response login dan header Bearer sebelum mengumpulkan bukti. Jangan pernah mengunggah secret atau token aktif.
+
 ## Troubleshooting
 
 | Gejala | Penyebab umum | Perbaikan |
