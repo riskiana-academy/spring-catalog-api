@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f3f6f2">
-    <title>Katalog Produk</title>
+    <title>Katalog Produk - Admin</title>
     <style>
         :root {
             --ink: #1d2925;
@@ -51,6 +51,7 @@
         .dot { width: 8px; height: 8px; border-radius: 50%; background: #d99a37; }
         .connection[data-state="online"] .dot { background: #2e9b65; }
         .connection[data-state="error"] .dot { background: #c94d40; }
+        .top-actions { display: flex; align-items: center; gap: 12px; }
         main { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 45px 0 60px; animation: enter .4s ease-out both; }
         .eyebrow { margin: 0 0 8px; color: var(--green); font: 700 11px Consolas, monospace; text-transform: uppercase; }
         h1 { margin: 0; font-size: 36px; line-height: 1.15; }
@@ -100,6 +101,7 @@
             .layout { grid-template-columns: 1fr; }
             h1 { font-size: 31px; }
             .connection { font-size: 0; }
+            .top-actions { gap: 8px; }
         }
         @media (max-width: 420px) {
             main { width: calc(100% - 20px); padding-top: 24px; }
@@ -113,13 +115,13 @@
 </head>
 <body>
     <header class="topbar">
-        <div class="brand"><span class="brand-mark" aria-hidden="true">K</span><span>Katalog<small>INVENTAR PRODUK</small></span></div>
-        <div id="connectionStatus" class="connection" data-state="loading" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="connectionText">Menghubungkan ke API</span></div>
+        <div class="brand"><span class="brand-mark" aria-hidden="true">K</span><span>Katalog<small>INVENTORI PRODUK</small></span></div>
+        <div class="top-actions">
+            <div id="connectionStatus" class="connection" data-state="loading" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="connectionText">Menghubungkan ke API</span></div>
+            <button id="logoutButton" class="button quiet" type="button">Keluar</button>
+        </div>
     </header>
     <main>
-        <p class="eyebrow">RUANG KERJA / PRODUK</p>
-        <h1>Katalog produk</h1>
-        <p class="intro">Kelola daftar produk dan harga dalam satu tempat.</p>
         <div class="layout">
             <section class="panel form-panel" aria-labelledby="formTitle">
                 <h2 id="formTitle">Tambah produk</h2>
@@ -138,9 +140,8 @@
                 <div class="table-head">
                     <div>
                         <div class="heading-group"><h2 id="listTitle">Daftar produk</h2><span id="productCount" class="count" aria-label="Jumlah produk">0</span></div>
-                        <p>Data tersimpan di katalog.</p>
                     </div>
-                    <button id="refreshButton" class="button quiet" type="button">Muat ulang</button>
+                    <button id="refreshButton" class="button quiet" type="button">Refresh</button>
                 </div>
                 <div id="listNotice" class="notice" role="alert" hidden></div>
                 <div class="table-scroll">
