@@ -1,10 +1,15 @@
 package com.budiluhur.spring.catalog.api.service;
 
 import com.budiluhur.spring.catalog.api.dto.ProductCreateRequest;
+import com.budiluhur.spring.catalog.api.dto.ProductResponse;
 import com.budiluhur.spring.catalog.api.dto.ProductUpdateRequest;
 import com.budiluhur.spring.catalog.api.exception.ResourceNotFoundException;
 import com.budiluhur.spring.catalog.api.model.Product;
 import com.budiluhur.spring.catalog.api.repository.ProductRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -45,5 +50,12 @@ public class ProductService {
     public void deleteProduct(String id) {
         Product product = getProductById(id);
         productRepository.delete(product);
+    }
+
+    public Page<ProductResponse> getProductsPaged(int page, int size, String sortBy) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortBy));
+        
+        return productRepository.findAll(pageable)
+                .map(p -> new ProductResponse(p.getId(), p.getName(), p.getPrice()));
     }
 }

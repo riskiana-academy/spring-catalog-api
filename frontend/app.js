@@ -18,6 +18,8 @@ const logoutButton = document.getElementById('logoutButton');
 
 let products = [];
 let editingId = null;
+let currentPage = 0;
+const pageSize = 5;
 
 function showNotice(element, message, type) {
     element.textContent = message;
@@ -70,11 +72,11 @@ function createActionButton(label, action, id, style) {
     return button;
 }
 
-function renderProducts() {
+function renderProducts(productList) {
     tableBody.replaceChildren();
-    productCount.textContent = String(products.length);
+    productCount.textContent = String(productList.length);
 
-    if (products.length === 0) {
+    if (productList.length === 0) {
         const row = tableBody.insertRow();
         const cell = row.insertCell();
         cell.colSpan = 4;
@@ -89,7 +91,7 @@ function renderProducts() {
         maximumFractionDigits: 0
     });
 
-    products.forEach(product => {
+    productList.forEach(product => {
         const row = tableBody.insertRow();
         row.insertCell().textContent = product.id;
         row.insertCell().textContent = product.name;
@@ -110,14 +112,22 @@ function renderProducts() {
 }
 
 async function loadProducts() {
+    return loadProductsPaged(0);
+}
+
+async function loadProductsPaged(page = 0) {
+    currentPage = page;
     refreshButton.disabled = true;
     connectionStatus.dataset.state = 'loading';
     connectionText.textContent = 'Menghubungkan ke API';
     clearNotice(listNotice);
 
     try {
-        products = await requestApi(API_URL);
-        renderProducts();
+        const url = `${API_URL}/paged?page=${page}&size=${pageSize}&sortBy=name`;
+        const data = await requestApi(url);
+        products = data.content;
+        renderProducts(data.content);
+        renderPaginationUI(data.totalPages, data.number);
         connectionStatus.dataset.state = 'online';
         connectionText.textContent = 'API terhubung';
     } catch (error) {
@@ -127,6 +137,23 @@ async function loadProducts() {
     } finally {
         refreshButton.disabled = false;
     }
+}
+
+function renderPaginationUI(totalPages, pageNumber) {
+    const nav = document.getElementById('paginationNav');
+    nav.innerHTML = `
+        <button class="button button-sm button-outline-primary"
+            ${pageNumber === 0 ? 'disabled' : ''}
+            onclick="loadProductsPaged(${pageNumber - 1})">
+            Previous</button>
+        
+        <span class="pagination-info">
+            Halaman ${pageNumber + 1} dari ${totalPages}</span>
+        
+        <button class="button button-sm button-outline-primary"
+            ${pageNumber >= totalPages - 1 ? 'disabled' : ''}
+            onclick="loadProductsPaged(${pageNumber + 1})">
+            Next</button>`;
 }
 
 function resetForm() {
@@ -175,7 +202,7 @@ productForm.addEventListener('submit', async event => {
         });
         resetForm();
         showNotice(formNotice, `Produk ${savedProduct.name} berhasil disimpan.`, 'success');
-        await loadProducts();
+        await loadProductsPaged(currentPage);
     } catch (error) {
         showNotice(formNotice, `Gagal menyimpan produk: ${error.message}`, 'error');
     } finally {
@@ -184,7 +211,7 @@ productForm.addEventListener('submit', async event => {
 });
 
 cancelEditButton.addEventListener('click', resetForm);
-refreshButton.addEventListener('click', loadProducts);
+refreshButton.addEventListener('click', () => loadProductsPaged(currentPage));
 logoutButton.addEventListener('click', () => {
     localStorage.removeItem('jwtToken');
     window.location.replace('login.html');
@@ -210,8 +237,9 @@ tableBody.addEventListener('click', async event => {
         await requestApi(`${API_URL}/${encodeURIComponent(product.id)}`, { method: 'DELETE' });
         if (editingId === product.id) resetForm();
         products = products.filter(item => item.id !== product.id);
-        renderProducts();
+        renderProducts(products);
         showNotice(listNotice, `Produk ${product.name} berhasil dihapus.`, 'success');
+        await loadProductsPaged(currentPage);
     } catch (error) {
         showNotice(listNotice, `Gagal menghapus produk: ${error.message}`, 'error');
         button.disabled = false;
@@ -219,7 +247,7 @@ tableBody.addEventListener('click', async event => {
 });
 
 if (localStorage.getItem('jwtToken')) {
-    loadProducts();
+    loadProductsPaged(0);
 } else {
     window.location.replace('login.html');
 }
