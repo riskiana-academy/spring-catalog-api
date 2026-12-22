@@ -1,10 +1,12 @@
 package com.budiluhur.spring.catalog.api.controller;
 
 import com.budiluhur.spring.catalog.api.dto.ProductCreateRequest;
+import com.budiluhur.spring.catalog.api.dto.ProductResponse;
 import com.budiluhur.spring.catalog.api.dto.ProductUpdateRequest;
 import com.budiluhur.spring.catalog.api.model.Product;
 import com.budiluhur.spring.catalog.api.service.ProductService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -49,5 +51,15 @@ public class ProductController {
     public ResponseEntity<Void> deleteProduct(@PathVariable String id) {
         productService.deleteProduct(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/paged")
+    public ResponseEntity<Page<ProductResponse>> getProductsPaged(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size,
+            @RequestParam(defaultValue = "name") String sortBy) {
+        
+        Page<ProductResponse> result = productService.getProductsPaged(page, size, sortBy);
+        return ResponseEntity.ok(result);
     }
 }
