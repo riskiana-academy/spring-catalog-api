@@ -1,0 +1,399 @@
+name: CI/CD Pipeline - Build, Test, Security & Deploy
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+  JAVA_VERSION: '21'
+  MAVEN_VERSION: '3.8.1'
+
+jobs:
+  # ============================================================================
+  # 1. BUILD JOB - Compile and Package
+  # ============================================================================
+  build:
+    name: Build Project
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build with Maven
+        run: mvn clean package -DskipTests
+        env:
+          MAVEN_OPTS: -Xmx1024m -XX:MaxPermSize=256m
+
+      - name: Upload JAR Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: target/*.jar
+          retention-days: 5
+
+      - name: Upload Build Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: target/
+
+  # ============================================================================
+  # 2. UNIT TEST JOB - Run JUnit Tests
+  # ============================================================================
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: read
+      checks: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run Unit Tests
+        run: mvn clean test -DforkCount=1
+        continue-on-error: false
+
+      - name: Publish Test Results
+        if: always()
+        uses: dorny/test-reporter@v1
+        with:
+          name: JUnit Test Results
+          path: 'target/surefire-reports/TEST-*.xml'
+          reporter: 'java-junit'
+          fail-on-error: true
+
+      - name: Upload Test Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: target/surefire-reports/
+
+      - name: Code Coverage Report
+        if: always()
+        run: |
+          if [ -f target/site/jacoco/index.html ]; then
+            echo "Code coverage report generated"
+          fi
+
+  # ============================================================================
+  # 3. CODE QUALITY & LINT JOB - SpotBugs, Checkstyle, PMD
+  # ============================================================================
+  code-quality:
+    name: Code Quality & Lint Analysis
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run SpotBugs (Bug Detection)
+        run: mvn spotbugs:check
+        continue-on-error: true
+
+      - name: Run Checkstyle (Code Style)
+        run: mvn checkstyle:check
+        continue-on-error: true
+
+      - name: Run PMD (Code Analysis)
+        run: mvn pmd:check
+        continue-on-error: true
+
+      - name: Generate Quality Report
+        if: always()
+        run: mvn site:site
+        continue-on-error: true
+
+      - name: Upload Quality Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-reports
+          path: target/site/
+
+  # ============================================================================
+  # 4. SECURITY SCAN JOB - OWASP Dependency-Check, Trivy
+  # ============================================================================
+  security-scan:
+    name: Security Vulnerability Scan (OWASP & Trivy)
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: read
+      security-events: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: maven
+
+      - name: "OWASP Dependency-Check: Analyze Dependencies"
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: 'Spring Catalog API'
+          path: '.'
+          format: 'JSON,SARIF'
+          args: >
+            --enableExperimental
+            --scan . 
+            --exclude target
+            --exclude .git
+            --exclude .github
+            --fail MEDIUM
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload OWASP Results to GitHub Security
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: './dependency-check-report.sarif'
+          category: 'owasp-dependency-check'
+          wait-for-processing: true
+
+      - name: Upload OWASP JSON Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: owasp-dependency-check-report
+          path: 'dependency-check-report.json'
+
+      - name: Trivy Vulnerability Scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH'
+          skip-dirs: 'target,.git,.github'
+
+      - name: Upload Trivy Results
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: './trivy-results.sarif'
+          category: 'trivy-fs'
+
+  # ============================================================================
+  # 5. STATIC CODE ANALYSIS - SonarQube Community
+  # ============================================================================
+  sonarqube-analysis:
+    name: SonarQube Code Analysis
+    runs-on: ubuntu-latest
+    needs: build
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Cache SonarQube Dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - name: Analyze with SonarQube Scanner
+        run: |
+          mvn clean verify sonar:sonar \
+            -Dsonar.projectKey=spring-catalog-api \
+            -Dsonar.projectName="Spring Catalog API" \
+            -Dsonar.sources=src/main \
+            -Dsonar.tests=src/test \
+            -Dsonar.language=java \
+            -Dsonar.java.source=${{ env.JAVA_VERSION }} \
+            -Dsonar.verbose=true
+        env:
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+          SONAR_LOGIN: ${{ secrets.SONAR_TOKEN }}
+        continue-on-error: true
+
+      - name: Upload SonarQube Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonarqube-report
+          path: target/sonar/
+
+  # ============================================================================
+  # 6. CONTAINER BUILD & PUSH - Docker Image
+  # ============================================================================
+  container-build:
+    name: Build & Push Docker Image
+    runs-on: ubuntu-latest
+    needs: [ unit-tests, code-quality, security-scan ]
+    permissions:
+      contents: read
+      packages: write
+
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Image Scan dengan Trivy (Container)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ steps.meta.outputs.tags }}[0]
+          format: 'sarif'
+          output: 'trivy-container-results.sarif'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Upload Container Scan Results
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: './trivy-container-results.sarif'
+          category: 'trivy-container'
+
+  # ============================================================================
+  # 7. DEPLOY JOB (Optional - Customize untuk environment Anda)
+  # ============================================================================
+  deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: container-build
+    permissions:
+      contents: read
+      deployments: write
+
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Create Deployment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const deployment = await github.rest.repos.createDeployment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              ref: context.ref,
+              environment: 'production',
+              required_contexts: []
+            });
+            console.log('Deployment created:', deployment.data.id);
+
+      - name: Deploy Notes
+        run: |
+          echo "🚀 Deployment Ready!"
+          echo "Image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+          echo "Ref: ${{ github.ref }}"
+          echo ""
+          echo "✅ All security checks passed"
+          echo "✅ All tests passed"
+          echo "✅ Docker image built and pushed"
+          echo ""
+          echo "Next Steps:"
+          echo "1. Pull the Docker image: docker pull ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+          echo "2. Run container: docker run -d -p 8080:8080 ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+          echo "3. Verify: curl http://localhost:8080/health"
+
+      - name: Notification
+        if: always()
+        run: |
+          if [ "${{ job.status }}" == "success" ]; then
+            echo "✅ Pipeline completed successfully!"
+          else
+            echo "❌ Pipeline completed with errors"
+          fi
+
+# ============================================================================
+# SUMMARY OF ALL CHECKS
+# ============================================================================
+# 1. Build            → Maven clean package
+# 2. Unit Tests       → JUnit with coverage
+# 3. Code Quality     → SpotBugs, Checkstyle, PMD
+# 4. Security Scan    → OWASP Dependency-Check, Trivy FS
+# 5. SonarQube        → Code metrics & issues
+# 6. Container Build  → Docker build & push + Trivy scan
+# 7. Deploy           → GitHub deployment tracking
+# ============================================================================

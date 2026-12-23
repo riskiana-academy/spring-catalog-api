@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <title>Demo XSS lokal</title>
+</head>
+<body>
+    <h1>Demo XSS: innerHTML vs textContent</h1>
+    <p>Contoh lokal saja. Masukkan HTML uji lalu pilih cara menampilkan.</p>
+    <label for="input">Input:</label>
+    <input id="input" size="60" value="&lt;img src=x onerror=&quot;alert('XSS demo')&quot;&gt;">
+    <button id="vulnerable">Rentan: innerHTML</button>
+    <button id="fixed">Aman: textContent</button>
+    <h2>Hasil</h2>
+    <div id="output"></div>
+    <script>
+        const input = document.getElementById('input');
+        const output = document.getElementById('output');
+        document.getElementById('vulnerable').addEventListener('click', () => {
+            output.innerHTML = input.value;
+        });
+        document.getElementById('fixed').addEventListener('click', () => {
+            output.textContent = input.value;
+        });
+    </script>
+</body>
+</html>
