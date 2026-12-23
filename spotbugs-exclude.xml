@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SpotBugs Exclude Patterns
+  
+  Ini adalah file konfigurasi untuk mengabaikan false positives atau 
+  warnings yang tidak relevan dalam SpotBugs static analysis.
+-->
+<FindBugsFilter>
+  <!-- Exclude test classes dari analisis -->
+  <Match>
+    <Class name="~.*Test.*" />
+  </Match>
+
+  <!-- Exclude generated code dari Lombok -->
+  <Match>
+    <Bug pattern="UWF_UNWRITTEN_FIELD" />
+    <Class name="~.*\$Builder$" />
+  </Match>
+
+  <!-- Serialization warnings untuk DTO/Entity -->
+  <Match>
+    <Bug pattern="SE_NO_SERIALVERSIONID" />
+    <Class name="~com\.budiluhur\..*\.(dto|entity)\..*" />
+  </Match>
+
+  <!-- Spring beans yang sering mengandung fields yang tidak langsung di-initialize -->
+  <Match>
+    <Bug pattern="UWF_UNWRITTEN_FIELD" />
+    <Class name="~com\.budiluhur\..*\.(service|controller|repository)\..*" />
+  </Match>
+
+  <!-- JUnit test methods yang tidak menggunakan assertion -->
+  <Match>
+    <Bug pattern="IJU_ASSERT_METHOD_IGNORES_RESULTS" />
+    <Class name="~.*Test$" />
+  </Match>
+</FindBugsFilter>

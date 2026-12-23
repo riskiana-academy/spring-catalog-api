@@ -138,7 +138,7 @@ Mengapa menggunakan `Page.map()` bukan manual loop?
 
 ### Tujuan
 
-Controller layer menerima HTTP request dan mengembalikan response. Kita akan membuat endpoint `/api/v1/products/paged` yang menerima query parameters untuk pagination dan mengembalikan data dengan format JSON.
+Controller layer menerima HTTP request dan mengembalikan response. Kita akan membuat endpoint `/api/products/paged` yang menerima query parameters untuk pagination dan mengembalikan data dengan format JSON.
 
 ### Step 3.1: Tambahkan Import
 
@@ -170,7 +170,7 @@ public Page<ProductResponse> getProductsPaged(
 
 ### Fungsi Kode:
 
-- **`@GetMapping("/paged")`**: Map HTTP GET request ke path `/api/v1/products/paged`
+- **`@GetMapping("/paged")`**: Map HTTP GET request ke path `/api/products/paged`
 
 - **`@RequestParam` dengan `defaultValue`**: 
   - `page=0` - halaman pertama (0-indexed)
@@ -204,10 +204,10 @@ Endpoint `/paged` HARUS ditempatkan SEBELUM `/@PathVariable Long id` karena:
 
 ### Expected URL Examples:
 
-- `/api/v1/products/paged` → Page 0, 5 items, sort by name ascending
-- `/api/v1/products/paged?page=1` → Page 1, 5 items per page
-- `/api/v1/products/paged?page=1&size=10` → Page 1, 10 items per page
-- `/api/v1/products/paged?page=0&size=10&sortBy=price` → Page 0, 10 items, sort by price
+- `/api/products/paged` → Page 0, 5 items, sort by name ascending
+- `/api/products/paged?page=1` → Page 1, 5 items per page
+- `/api/products/paged?page=1&size=10` → Page 1, 10 items per page
+- `/api/products/paged?page=0&size=10&sortBy=price` → Page 0, 10 items, sort by price
 
 ---
 
@@ -225,7 +225,7 @@ Tambahkan fungsi berikut (sebaiknya setelah fungsi `loadProducts()`):
 
 ```javascript
 function loadProductsPaged(page = 0, size = 5, sortBy = 'name') {
-    const url = `/api/v1/products/paged?page=${page}&size=${size}&sortBy=${sortBy}`;
+    const url = `/api/products/paged?page=${page}&size=${size}&sortBy=${sortBy}`;
     
     fetch(url)
         .then(response => response.json())
@@ -243,7 +243,7 @@ function loadProductsPaged(page = 0, size = 5, sortBy = 'name') {
   - Default: page 0 (halaman pertama), size 5 (5 items per halaman), sortBy 'name'
 
 - **Template URL**: Membangun URL dengan query parameters
-  - Contoh hasil: `/api/v1/products/paged?page=0&size=5&sortBy=name`
+  - Contoh hasil: `/api/products/paged?page=0&size=5&sortBy=name`
 
 - **`fetch(url)`**: Melakukan HTTP GET request ke backend
 
@@ -621,9 +621,9 @@ Dan di log harus ada indikasi bahwa 25 products sudah di-seed (atau minimal tida
 Gunakan curl atau Postman untuk test API endpoint langsung:
 
 ```bash
-curl "http://localhost:8080/api/v1/products/paged"
-curl "http://localhost:8080/api/v1/products/paged?page=0&size=10"
-curl "http://localhost:8080/api/v1/products/paged?page=1&size=5&sortBy=price"
+curl "http://localhost:8080/api/products/paged"
+curl "http://localhost:8080/api/products/paged?page=0&size=10"
+curl "http://localhost:8080/api/products/paged?page=1&size=5&sortBy=price"
 ```
 
 Expected response format:
@@ -654,7 +654,7 @@ Expected response format:
 
 ---
 
-## Optional Challenges (For Advanced Students)
+## Optional Challenges 
 
 ### Challenge 1: Implement Sort Direction Toggle
 
