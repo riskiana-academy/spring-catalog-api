@@ -10,7 +10,7 @@
 2. [Contoh Simple Pipeline](#contoh-simple-pipeline)
 3. [Unit Testing Sederhana](#unit-testing-sederhana)
 4. [Security Basics & OWASP](#security-basics--owasp)
-5. [Praktik Terbaik (Best Practices)](#praktik-terbaik-best-practices)
+5. [Best Practise (Best Practices)](#praktik-terbaik-best-practices)
 6. [Checklist Pembelajaran](#checklist-pembelajaran)
 
 ---
@@ -665,7 +665,7 @@ A: Unit test = test satu method. Integration test = test multiple components ber
 
 ## 📝 Notes
 
-- Pipeline berjalan **otomatis** setiap push (don't worry!)
+- Pipeline berjalan **otomatis** setiap push 
 - **Local test first** sebelum push
 - **Read security warnings** dari Trivy scan - jangan ignore!
 - Pipeline fail = **good thing!** Better catch di pipeline daripada production.
